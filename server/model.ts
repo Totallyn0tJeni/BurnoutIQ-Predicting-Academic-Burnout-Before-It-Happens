@@ -114,7 +114,7 @@ export function crossValidate(data: Dataset, folds = 5, penalty = 1): Evaluation
     };
     const model = fitRidge(train, penalty);
     const average = mean(train.targets);
-    for (const i of test) {
+    for (const i of Array.from(test)) {
       predictions[i] = predict(model, data.rows[i]);
       guesses[i] = average;
     }
