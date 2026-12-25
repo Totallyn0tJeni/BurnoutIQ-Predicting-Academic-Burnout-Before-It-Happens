@@ -84,6 +84,7 @@ export class FileStorage implements IStorage {
       extracurricularHours: log.extracurricularHours.toString(),
       screenTime: log.screenTime === undefined ? null : log.screenTime.toString(),
       journalEntry: log.journalEntry ?? null,
+      drainedRating: log.drainedRating ?? null,
       burnoutScore: calculated.burnoutScore,
       riskLevel: calculated.riskLevel,
       createdAt: now,

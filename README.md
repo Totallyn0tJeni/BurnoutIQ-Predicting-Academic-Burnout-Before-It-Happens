@@ -17,6 +17,12 @@ The score is a weighted formula, written by hand. The weights were chosen when t
 
 A score above 30 is Moderate risk and above 60 is High risk. The dashboard shows how many points each part added to your latest score, so you can see what pushed it up. The formula lives in [`server/burnout.ts`](server/burnout.ts), and the tests in [`server/burnout.test.ts`](server/burnout.test.ts) show how it behaves.
 
+### Why it isn't a trained model yet
+
+I tested whether real student survey data could train a model to predict stress from these inputs. In a public survey of 300 university students, sleep, study hours, workload and mood didn't predict self-rated stress any better than guessing the average. The full method and result are in [`research/README.md`](research/README.md).
+
+So the daily log now also asks **"How drained do you feel?"** from 1 to 10. Once you have about a month of logs, `npm run research:my-logs` trains a model on them and says whether it beats the hand-written score.
+
 The suggestions are general study and sleep habits. They don't claim to lower the score by a set amount, because there is no data yet to back a number like that.
 
 ## Run it on your own computer
@@ -44,8 +50,10 @@ To try it with sample data, send an empty POST request to `/api/seed` while the 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the website and the server together, reloading as you edit |
-| `npm test` | Runs the tests for the score, its breakdown, suggestions, streak and statistics |
+| `npm test` | Runs the tests for the score, its breakdown, suggestions, streak, statistics and the model |
 | `npm run check` | Checks the TypeScript types |
+| `npm run research:survey` | Repeats the 300-student survey test |
+| `npm run research:my-logs` | Trains the model on your own logs (the app must be running) |
 | `npm run build` | Builds the site into `dist/` |
 | `npm start` | Runs the built site |
 
@@ -56,8 +64,9 @@ The same checks run on GitHub for every pull request.
 - `client/`: the React website (dashboard, daily log, journal and history pages)
 - `server/`: the Express server, the score formula and storage
 - `shared/`: the database table and the API contract used by both sides
+- `research/`: the survey test, the survey data and the script that trains on your own logs
 
 ## What's next
 
-- Train a simple model on real data to replace the hand-written weights.
+- Collect a month of "how drained" ratings, then switch the score to the trained model if it does better.
 - Add sign-in, so more than one student can use the same copy.

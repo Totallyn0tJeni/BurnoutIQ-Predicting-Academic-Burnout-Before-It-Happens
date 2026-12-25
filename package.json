@@ -13,7 +13,9 @@
     "start": "node dist/index.cjs",
     "check": "tsc",
     "test": "node --test \"server/**/*.test.ts\"",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "research:survey": "node research/survey-test.ts",
+    "research:my-logs": "node research/train-on-my-logs.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

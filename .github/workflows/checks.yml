@@ -19,5 +19,7 @@ jobs:
         run: npm run check
       - name: Tests
         run: npm test
+      - name: Survey test
+        run: npm run research:survey
       - name: Build
         run: npm run build

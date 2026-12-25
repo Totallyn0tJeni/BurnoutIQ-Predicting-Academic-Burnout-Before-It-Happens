@@ -17,6 +17,9 @@ export const dailyLogs = pgTable("daily_logs", {
   extracurricularHours: numeric("extracurricular_hours").notNull(),
   screenTime: numeric("screen_time"), // Optional
   journalEntry: text("journal_entry"), // New field
+  // How drained the student feels, 1 (not at all) to 10 (completely).
+  // This is what the model learns to predict (see research/).
+  drainedRating: integer("drained_rating"),
   
   // Calculated fields
   burnoutScore: integer("burnout_score").notNull(),
@@ -40,6 +43,7 @@ export const insertDailyLogSchema = createInsertSchema(dailyLogs).omit({
   extracurricularHours: z.number().min(0).max(24),
   screenTime: z.number().min(0).max(24).optional(),
   journalEntry: z.string().optional(),
+  drainedRating: z.number().int().min(1).max(10).optional(),
 });
 
 // === EXPLICIT API CONTRACT TYPES ===

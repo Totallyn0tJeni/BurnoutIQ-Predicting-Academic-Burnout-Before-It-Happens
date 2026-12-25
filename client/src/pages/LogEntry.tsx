@@ -22,6 +22,7 @@ const formSchema = insertDailyLogSchema.extend({
   extracurricularHours: z.coerce.number().min(0).max(24),
   screenTime: z.coerce.number().min(0).max(24).optional(),
   journalEntry: z.string().optional(),
+  drainedRating: z.number().int().min(1).max(10),
 });
 
 export default function LogEntry() {
@@ -38,6 +39,7 @@ export default function LogEntry() {
       extracurricularHours: 0,
       screenTime: 0,
       journalEntry: "",
+      drainedRating: 5,
     },
   });
 
@@ -165,6 +167,37 @@ export default function LogEntry() {
                           </div>
                         </FormControl>
                         <FormDescription>How do you feel mentally today?</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="drainedRating"
+                    render={({ field }) => (
+                      <FormItem className="pt-2">
+                        <div className="flex justify-between items-center mb-2">
+                          <FormLabel>How drained do you feel? (1-10)</FormLabel>
+                          <span className="font-bold text-xl text-primary">{field.value}</span>
+                        </div>
+                        <FormControl>
+                          <div className="flex items-center gap-4">
+                            <span className="text-xs text-muted-foreground">Not at all</span>
+                            <Slider
+                              min={1}
+                              max={10}
+                              step={1}
+                              value={[field.value]}
+                              onValueChange={(vals) => field.onChange(vals[0])}
+                              className="flex-1"
+                            />
+                            <span className="text-xs text-muted-foreground">Completely</span>
+                          </div>
+                        </FormControl>
+                        <FormDescription>
+                          Your own answer, separate from the score. After about a month of logs, BurnoutIQ can learn from these.
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
