@@ -43,7 +43,7 @@ export default function Landing() {
               </span>
             </h1>
             <p className="text-lg lg:text-xl text-muted-foreground mt-6 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-              An AI-powered system that analyzes your workload, sleep, and habits to predict burnout risk and provide actionable interventions.
+              Log your workload, sleep, and mood each day to see a burnout risk score and practical suggestions.
             </p>
           </motion.div>
 

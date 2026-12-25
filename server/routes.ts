@@ -3,80 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
-import { dailyLogs } from "@shared/schema"; // For seed data type
-
-// Helper to calculate burnout score
-function calculateBurnout(data: {
-  hoursStudied: number;
-  assignmentsDue: number;
-  sleepHours: number;
-  moodRating: number;
-}): { score: number; risk: string } {
-  // Burnout Score Formula (0-100)
-  // 1. Workload Intensity (35%): Based on hours studied and assignments
-  // Max expected: 12 hours study, 10 assignments
-  const workloadScore = Math.min(100, ((data.hoursStudied / 12) * 50) + ((data.assignmentsDue / 10) * 50));
-  
-  // 2. Sleep Deprivation (25%): 8 hours is ideal. < 4 is max risk.
-  const sleepScore = Math.max(0, Math.min(100, (8 - data.sleepHours) * 25));
-  
-  // 3. Mood Decline (20%): 1 is bad (high risk), 10 is good (low risk)
-  const moodScore = Math.max(0, Math.min(100, (10 - data.moodRating) * 11));
-  
-  // 4. Deadline Density (20%): Uses assignments due as proxy
-  const deadlineScore = Math.min(100, (data.assignmentsDue / 5) * 100);
-
-  const totalScore = Math.round(
-    (workloadScore * 0.35) +
-    (sleepScore * 0.25) +
-    (deadlineScore * 0.20) +
-    (moodScore * 0.20)
-  );
-
-  let risk = "Low";
-  if (totalScore > 60) risk = "High";
-  else if (totalScore > 30) risk = "Moderate";
-
-  return { score: totalScore, risk };
-}
-
-// Generate interventions based on data
-function generateInterventions(score: number, data: any) {
-  const interventions = [];
-  
-  if (data.sleepHours < 6) {
-    interventions.push({
-      id: "sleep-1",
-      title: "Sleep Optimization",
-      description: "You're getting less than 6 hours of sleep. Try to go to bed 45 minutes earlier tonight.",
-      type: "sleep",
-      impact: "Reduces burnout risk by ~15%"
-    });
-  }
-
-  if (data.hoursStudied > 8) {
-    interventions.push({
-      id: "work-1",
-      title: "Break Strategy",
-      description: "High study volume detected. Use the Pomodoro technique (25m work / 5m break) to maintain focus.",
-      type: "workload",
-      impact: "Improves retention by 20%"
-    });
-  }
-
-  if (score > 60) {
-    interventions.push({
-      id: "urgent-1",
-      title: "High Burnout Risk Alert",
-      description: "Your risk level is High. Consider dropping one non-essential activity this week.",
-      type: "general",
-      impact: "Immediate risk reduction"
-    });
-  }
-
-  return interventions;
-}
+import { calculateBurnout, generateInterventions } from "./burnout";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -133,12 +60,15 @@ export async function registerRoutes(
       return res.json([]);
     }
 
-    const interventions = generateInterventions(latestLog.burnoutScore, latestLog);
+    const interventions = generateInterventions(latestLog.burnoutScore, {
+      sleepHours: Number(latestLog.sleepHours),
+      hoursStudied: Number(latestLog.hoursStudied),
+    });
     res.json(interventions);
   });
 
-  // Seed Data (Development Only)
-  if (process.env.NODE_ENV === "development") {
+  // Sample data for trying the app on your own computer (never in production)
+  if (process.env.NODE_ENV !== "production") {
     app.post("/api/seed", async (req, res) => {
       const userId = "default-user";
       const logs = await storage.getDailyLogs(userId);

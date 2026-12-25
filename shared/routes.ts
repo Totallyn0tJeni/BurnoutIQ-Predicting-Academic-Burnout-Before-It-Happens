@@ -62,6 +62,7 @@ export const api = {
           currentStreak: z.number(),
           averageBurnoutScore: z.number(),
           averageSleep: z.number(),
+          totalLogs: z.number(),
           riskDistribution: z.object({
             low: z.number(),
             moderate: z.number(),
@@ -82,7 +83,6 @@ export const api = {
           title: z.string(),
           description: z.string(),
           type: z.enum(["sleep", "workload", "mood", "general"]),
-          impact: z.string().optional(),
         })),
         401: errorSchemas.unauthorized,
       },

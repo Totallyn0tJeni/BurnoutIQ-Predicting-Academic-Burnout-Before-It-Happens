@@ -1,96 +1,113 @@
+import fs from "fs";
+import path from "path";
+import { eq, desc } from "drizzle-orm";
 import { db } from "./db";
 import { dailyLogs, type InsertDailyLog, type DailyLog } from "@shared/schema";
-import { eq, desc, avg, count, sql, and } from "drizzle-orm";
-import { authStorage, type IAuthStorage } from "./replit_integrations/auth/storage";
+import { summarizeLogs, toDayKey, type Stats } from "./burnout";
 
-export interface IStorage extends IAuthStorage {
-  // Daily Logs
-  createDailyLog(userId: string, log: InsertDailyLog, calculated: { burnoutScore: number; riskLevel: string }): Promise<DailyLog>;
+type Calculated = { burnoutScore: number; riskLevel: string };
+
+export interface IStorage {
+  createDailyLog(userId: string, log: InsertDailyLog, calculated: Calculated): Promise<DailyLog>;
   getDailyLogs(userId: string): Promise<DailyLog[]>;
   getDailyLog(id: number): Promise<DailyLog | undefined>;
-  
-  // Stats
-  getStats(userId: string): Promise<{
-    streak: number;
-    avgBurnout: number;
-    avgSleep: number;
-    totalLogs: number;
-    riskDistribution: { low: number; moderate: number; high: number };
-  }>;
+  getStats(userId: string): Promise<Stats>;
 }
 
+/** Saves logs in a PostgreSQL database. Used when DATABASE_URL is set. */
 export class DatabaseStorage implements IStorage {
-  // Inherit auth methods
-  getUser = authStorage.getUser.bind(authStorage);
-  upsertUser = authStorage.upsertUser.bind(authStorage);
+  constructor(private database: NonNullable<typeof db>) {}
 
-  async createDailyLog(userId: string, log: InsertDailyLog, calculated: { burnoutScore: number; riskLevel: string }): Promise<DailyLog> {
-    const [newLog] = await db.insert(dailyLogs).values({
-      ...log,
-      hoursStudied: log.hoursStudied.toString(),
-      sleepHours: log.sleepHours.toString(),
-      extracurricularHours: log.extracurricularHours.toString(),
-      screenTime: log.screenTime?.toString(),
-      userId,
-      burnoutScore: calculated.burnoutScore,
-      riskLevel: calculated.riskLevel,
-    }).returning();
+  async createDailyLog(userId: string, log: InsertDailyLog, calculated: Calculated): Promise<DailyLog> {
+    const [newLog] = await this.database
+      .insert(dailyLogs)
+      .values({
+        ...log,
+        hoursStudied: log.hoursStudied.toString(),
+        sleepHours: log.sleepHours.toString(),
+        extracurricularHours: log.extracurricularHours.toString(),
+        screenTime: log.screenTime?.toString(),
+        userId,
+        burnoutScore: calculated.burnoutScore,
+        riskLevel: calculated.riskLevel,
+      })
+      .returning();
     return newLog;
   }
 
   async getDailyLogs(userId: string): Promise<DailyLog[]> {
-    return await db.select()
+    return await this.database
+      .select()
       .from(dailyLogs)
       .where(eq(dailyLogs.userId, userId))
-      .orderBy(desc(dailyLogs.date));
+      .orderBy(desc(dailyLogs.date), desc(dailyLogs.id));
   }
 
   async getDailyLog(id: number): Promise<DailyLog | undefined> {
-    const [log] = await db.select().from(dailyLogs).where(eq(dailyLogs.id, id));
+    const [log] = await this.database.select().from(dailyLogs).where(eq(dailyLogs.id, id));
     return log;
   }
 
-  async getStats(userId: string) {
-    const logs = await this.getDailyLogs(userId);
-    
-    if (logs.length === 0) {
-      return {
-        streak: 0,
-        avgBurnout: 0,
-        avgSleep: 0,
-        totalLogs: 0,
-        riskDistribution: { low: 0, moderate: 0, high: 0 }
-      };
-    }
-
-    // Calculate streak (consecutive days)
-    let streak = 0;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    // Simple streak logic - consecutive entries
-    // For a real app, we'd check dates more carefully against calendar days
-    // This is a simplified version
-    streak = logs.length; 
-
-    const totalLogs = logs.length;
-    const avgBurnout = logs.reduce((acc, log) => acc + log.burnoutScore, 0) / totalLogs;
-    const avgSleep = logs.reduce((acc, log) => acc + Number(log.sleepHours), 0) / totalLogs;
-
-    const riskDistribution = {
-      low: logs.filter(l => l.riskLevel === "Low").length,
-      moderate: logs.filter(l => l.riskLevel === "Moderate").length,
-      high: logs.filter(l => l.riskLevel === "High").length,
-    };
-
-    return {
-      streak,
-      avgBurnout: Math.round(avgBurnout),
-      avgSleep: Number(avgSleep.toFixed(1)),
-      totalLogs,
-      riskDistribution
-    };
+  async getStats(userId: string): Promise<Stats> {
+    return summarizeLogs(await this.getDailyLogs(userId));
   }
 }
 
-export const storage = new DatabaseStorage();
+/**
+ * Saves logs in a JSON file on your own computer, so the app runs with no
+ * database at all. Used when DATABASE_URL is not set.
+ */
+export class FileStorage implements IStorage {
+  constructor(private filePath: string) {}
+
+  private read(): DailyLog[] {
+    if (!fs.existsSync(this.filePath)) return [];
+    return JSON.parse(fs.readFileSync(this.filePath, "utf-8")) as DailyLog[];
+  }
+
+  private write(logs: DailyLog[]) {
+    fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+    fs.writeFileSync(this.filePath, JSON.stringify(logs, null, 2));
+  }
+
+  async createDailyLog(userId: string, log: InsertDailyLog, calculated: Calculated): Promise<DailyLog> {
+    const logs = this.read();
+    const now = new Date();
+    const newLog: DailyLog = {
+      id: logs.reduce((max, l) => Math.max(max, l.id), 0) + 1,
+      userId,
+      date: log.date ?? toDayKey(now),
+      hoursStudied: log.hoursStudied.toString(),
+      assignmentsDue: log.assignmentsDue,
+      sleepHours: log.sleepHours.toString(),
+      moodRating: log.moodRating,
+      extracurricularHours: log.extracurricularHours.toString(),
+      screenTime: log.screenTime === undefined ? null : log.screenTime.toString(),
+      journalEntry: log.journalEntry ?? null,
+      burnoutScore: calculated.burnoutScore,
+      riskLevel: calculated.riskLevel,
+      createdAt: now,
+    };
+    logs.push(newLog);
+    this.write(logs);
+    return newLog;
+  }
+
+  async getDailyLogs(userId: string): Promise<DailyLog[]> {
+    return this.read()
+      .filter((l) => l.userId === userId)
+      .sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1));
+  }
+
+  async getDailyLog(id: number): Promise<DailyLog | undefined> {
+    return this.read().find((l) => l.id === id);
+  }
+
+  async getStats(userId: string): Promise<Stats> {
+    return summarizeLogs(await this.getDailyLogs(userId));
+  }
+}
+
+export const storage: IStorage = db
+  ? new DatabaseStorage(db)
+  : new FileStorage(process.env.DATA_FILE || path.resolve(process.cwd(), "data", "burnoutiq-logs.json"));

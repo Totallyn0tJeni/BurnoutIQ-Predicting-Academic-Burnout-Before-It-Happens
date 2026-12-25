@@ -58,7 +58,7 @@ export default function LogEntry() {
       >
         <div className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight mb-2">Daily Check-in</h1>
-          <p className="text-muted-foreground">Log your metrics to keep your prediction model accurate.</p>
+          <p className="text-muted-foreground">Log your day to keep your burnout score up to date.</p>
         </div>
 
         <Card className="rounded-2xl border-border/50 shadow-lg">

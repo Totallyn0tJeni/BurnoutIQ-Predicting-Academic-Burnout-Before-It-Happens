@@ -164,11 +164,6 @@ export default function Dashboard() {
                 )}>
                   {item.type}
                 </span>
-                {item.impact && (
-                  <span className="text-xs text-green-600 font-medium bg-green-50 px-2 py-1 rounded-full border border-green-100">
-                    {item.impact}
-                  </span>
-                )}
               </div>
               <h4 className="font-bold text-lg mb-2 text-foreground/90">{item.title}</h4>
               <p className="text-muted-foreground text-sm leading-relaxed font-medium">{item.description}</p>
