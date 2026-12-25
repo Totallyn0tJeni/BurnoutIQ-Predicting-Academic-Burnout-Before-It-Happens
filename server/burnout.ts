@@ -77,6 +77,35 @@ export function calculateBurnout(data: DailyInputs): BurnoutResult {
   return { score, risk: riskLevelFor(score) };
 }
 
+export interface ScoreFactor {
+  factor: "workload" | "sleep" | "deadlines" | "mood";
+  label: string;
+  points: number; // how many of the score's points this part adds
+}
+
+const FACTOR_LABELS: Record<ScoreFactor["factor"], string> = {
+  workload: "Study hours and assignments",
+  sleep: "Lack of sleep",
+  deadlines: "Assignments due",
+  mood: "Low mood",
+};
+
+/**
+ * Splits a score into what each input added, largest first, so the app can
+ * show what pushed the score up. The points add up to the score, give or take
+ * rounding.
+ */
+export function scoreBreakdown(data: DailyInputs): ScoreFactor[] {
+  const parts = scoreParts(data);
+  return (Object.keys(WEIGHTS) as Array<ScoreFactor["factor"]>)
+    .map((factor) => ({
+      factor,
+      label: FACTOR_LABELS[factor],
+      points: Math.round(parts[factor] * WEIGHTS[factor] * 10) / 10,
+    }))
+    .sort((a, b) => b.points - a.points);
+}
+
 /**
  * Suggestions for the latest log. They are general study and sleep habits,
  * so they make no claim about how much they lower the score.

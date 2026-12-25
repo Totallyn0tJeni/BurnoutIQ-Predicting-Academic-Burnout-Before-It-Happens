@@ -88,6 +88,22 @@ export const api = {
       },
     },
   },
+  breakdown: {
+    get: {
+      method: 'GET' as const,
+      path: '/api/breakdown' as const,
+      responses: {
+        200: z.object({
+          score: z.number(),
+          factors: z.array(z.object({
+            factor: z.enum(["workload", "sleep", "deadlines", "mood"]),
+            label: z.string(),
+            points: z.number(),
+          })),
+        }),
+      },
+    },
+  },
 };
 
 // ============================================
@@ -113,3 +129,4 @@ export type DailyLogResponse = z.infer<typeof api.logs.create.responses[201]>;
 export type DailyLogsListResponse = z.infer<typeof api.logs.list.responses[200]>;
 export type StatsResponse = z.infer<typeof api.stats.get.responses[200]>;
 export type InterventionsResponse = z.infer<typeof api.interventions.get.responses[200]>;
+export type BreakdownResponse = z.infer<typeof api.breakdown.get.responses[200]>;

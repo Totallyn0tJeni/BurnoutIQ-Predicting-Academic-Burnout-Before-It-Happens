@@ -5,6 +5,7 @@ import {
   calculateStreak,
   generateInterventions,
   riskLevelFor,
+  scoreBreakdown,
   scoreParts,
   summarizeLogs,
   WEIGHTS,
@@ -136,4 +137,20 @@ test("stats for no logs are all zero", () => {
     totalLogs: 0,
     riskDistribution: { low: 0, moderate: 0, high: 0 },
   });
+});
+
+test("the breakdown adds up to the score", () => {
+  const day = { hoursStudied: 6, assignmentsDue: 4, sleepHours: 6.5, moodRating: 6 };
+  const total = scoreBreakdown(day).reduce((sum, f) => sum + f.points, 0);
+  assert.ok(Math.abs(total - calculateBurnout(day).score) <= 0.5, `breakdown ${total} vs score`);
+});
+
+test("the breakdown lists the biggest cause first", () => {
+  const shortSleep = scoreBreakdown({ hoursStudied: 1, assignmentsDue: 0, sleepHours: 3, moodRating: 9 });
+  assert.equal(shortSleep[0].factor, "sleep");
+  assert.equal(shortSleep.length, 4);
+});
+
+test("a restful day has no points from any part", () => {
+  for (const f of scoreBreakdown(restfulDay)) assert.equal(f.points, 0);
 });

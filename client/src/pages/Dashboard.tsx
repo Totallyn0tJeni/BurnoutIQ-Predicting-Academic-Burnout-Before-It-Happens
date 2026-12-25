@@ -1,4 +1,4 @@
-import { useStats, useLogs, useInterventions } from "@/hooks/use-burnout";
+import { useStats, useLogs, useInterventions, useBreakdown } from "@/hooks/use-burnout";
 import { useAuth } from "@/hooks/use-auth";
 import { BurnoutMeter } from "@/components/BurnoutMeter";
 import { TrendChart } from "@/components/TrendChart";
@@ -23,6 +23,7 @@ export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useStats();
   const { data: logs, isLoading: logsLoading } = useLogs();
   const { data: interventions, isLoading: interventionsLoading } = useInterventions();
+  const { data: breakdown } = useBreakdown();
 
   // Get today's log to see if they checked in
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -75,7 +76,7 @@ export default function Dashboard() {
               <Zap className="w-5 h-5 text-yellow-500" />
               Current Status
             </CardTitle>
-            <CardDescription>Real-time burnout risk analysis</CardDescription>
+            <CardDescription>Average score across all your logs</CardDescription>
           </CardHeader>
           <CardContent>
             <BurnoutMeter score={stats?.averageBurnoutScore || 0} />
@@ -96,6 +97,37 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* What raised the latest score */}
+      {breakdown && breakdown.factors.length > 0 && (
+        <Card className="rounded-2xl border-border/50 shadow-sm">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <AlertTriangle className="w-5 h-5 text-orange-500" />
+              What raised your latest score
+            </CardTitle>
+            <CardDescription>
+              Your latest score is {breakdown.score}. This is how many points each part added.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {breakdown.factors.map((f) => (
+              <div key={f.factor} className="space-y-1">
+                <div className="flex justify-between text-sm font-medium">
+                  <span>{f.label}</span>
+                  <span className="text-muted-foreground">{f.points} points</span>
+                </div>
+                <div className="h-2 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${Math.min(100, f.points)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

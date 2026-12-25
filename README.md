@@ -15,7 +15,7 @@ The score is a weighted formula, written by hand. The weights were chosen when t
 | Deadlines | 20% | 5 or more assignments due |
 | Mood | 20% | A mood of 1 out of 10 (10 adds nothing) |
 
-A score above 30 is Moderate risk and above 60 is High risk. The formula lives in [`server/burnout.ts`](server/burnout.ts), and the tests in [`server/burnout.test.ts`](server/burnout.test.ts) show how it behaves.
+A score above 30 is Moderate risk and above 60 is High risk. The dashboard shows how many points each part added to your latest score, so you can see what pushed it up. The formula lives in [`server/burnout.ts`](server/burnout.ts), and the tests in [`server/burnout.test.ts`](server/burnout.test.ts) show how it behaves.
 
 The suggestions are general study and sleep habits. They don't claim to lower the score by a set amount, because there is no data yet to back a number like that.
 
@@ -44,7 +44,7 @@ To try it with sample data, send an empty POST request to `/api/seed` while the 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the website and the server together, reloading as you edit |
-| `npm test` | Runs the tests for the score, suggestions, streak and statistics |
+| `npm test` | Runs the tests for the score, its breakdown, suggestions, streak and statistics |
 | `npm run check` | Checks the TypeScript types |
 | `npm run build` | Builds the site into `dist/` |
 | `npm start` | Runs the built site |
@@ -60,5 +60,4 @@ The same checks run on GitHub for every pull request.
 ## What's next
 
 - Train a simple model on real data to replace the hand-written weights.
-- Show which inputs push each score up, so it can be explained.
 - Add sign-in, so more than one student can use the same copy.

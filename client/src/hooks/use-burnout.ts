@@ -4,7 +4,8 @@ import {
   type DailyLogResponse, 
   type CreateDailyLogInput,
   type StatsResponse,
-  type InterventionsResponse
+  type InterventionsResponse,
+  type BreakdownResponse
 } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 
@@ -59,6 +60,8 @@ export function useCreateLog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.logs.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.stats.get.path] });
+      queryClient.invalidateQueries({ queryKey: [api.interventions.get.path] });
+      queryClient.invalidateQueries({ queryKey: [api.breakdown.get.path] });
       toast({
         title: "Log Saved",
         description: "Your daily burnout check-in has been recorded.",
@@ -100,6 +103,18 @@ export function useInterventions() {
         throw new Error("Failed to fetch interventions");
       }
       return await res.json() as InterventionsResponse;
+    },
+  });
+}
+
+// What each input added to the latest score
+export function useBreakdown() {
+  return useQuery({
+    queryKey: [api.breakdown.get.path],
+    queryFn: async () => {
+      const res = await fetch(api.breakdown.get.path, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch score breakdown");
+      return await res.json() as BreakdownResponse;
     },
   });
 }

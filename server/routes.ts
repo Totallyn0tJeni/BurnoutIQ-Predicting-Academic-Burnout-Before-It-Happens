@@ -3,7 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { calculateBurnout, generateInterventions } from "./burnout";
+import { calculateBurnout, generateInterventions, scoreBreakdown } from "./burnout";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -65,6 +65,27 @@ export async function registerRoutes(
       hoursStudied: Number(latestLog.hoursStudied),
     });
     res.json(interventions);
+  });
+
+  // What each input added to the latest log's score
+  app.get(api.breakdown.get.path, async (req, res) => {
+    const userId = "default-user";
+    const logs = await storage.getDailyLogs(userId);
+    const latestLog = logs[0];
+
+    if (!latestLog) {
+      return res.json({ score: 0, factors: [] });
+    }
+
+    res.json({
+      score: latestLog.burnoutScore,
+      factors: scoreBreakdown({
+        hoursStudied: Number(latestLog.hoursStudied),
+        assignmentsDue: latestLog.assignmentsDue,
+        sleepHours: Number(latestLog.sleepHours),
+        moodRating: latestLog.moodRating,
+      }),
+    });
   });
 
   // Sample data for trying the app on your own computer (never in production)
