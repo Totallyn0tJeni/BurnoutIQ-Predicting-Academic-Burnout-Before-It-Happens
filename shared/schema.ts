@@ -1,16 +1,12 @@
-import { pgTable, text, serial, integer, boolean, timestamp, numeric, date } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, numeric, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { relations } from "drizzle-orm";
-
-// Export auth models
-export * from "./models/auth";
-import { users } from "./models/auth";
 
 // === TABLE DEFINITIONS ===
 export const dailyLogs = pgTable("daily_logs", {
   id: serial("id").primaryKey(),
-  userId: text("user_id").notNull().references(() => users.id),
+  // There is no sign-in yet, so every log belongs to "default-user".
+  userId: text("user_id").notNull(),
   date: date("date").notNull().defaultNow(),
   
   // Inputs
@@ -21,6 +17,9 @@ export const dailyLogs = pgTable("daily_logs", {
   extracurricularHours: numeric("extracurricular_hours").notNull(),
   screenTime: numeric("screen_time"), // Optional
   journalEntry: text("journal_entry"), // New field
+  // How drained the student feels, 1 (not at all) to 10 (completely).
+  // This is what the model learns to predict (see research/).
+  drainedRating: integer("drained_rating"),
   
   // Calculated fields
   burnoutScore: integer("burnout_score").notNull(),
@@ -28,18 +27,6 @@ export const dailyLogs = pgTable("daily_logs", {
   
   createdAt: timestamp("created_at").defaultNow(),
 });
-
-// === RELATIONS ===
-export const dailyLogsRelations = relations(dailyLogs, ({ one }) => ({
-  user: one(users, {
-    fields: [dailyLogs.userId],
-    references: [users.id],
-  }),
-}));
-
-export const usersRelations = relations(users, ({ many }) => ({
-  dailyLogs: many(dailyLogs),
-}));
 
 // === BASE SCHEMAS ===
 export const insertDailyLogSchema = createInsertSchema(dailyLogs).omit({ 
@@ -56,6 +43,7 @@ export const insertDailyLogSchema = createInsertSchema(dailyLogs).omit({
   extracurricularHours: z.number().min(0).max(24),
   screenTime: z.number().min(0).max(24).optional(),
   journalEntry: z.string().optional(),
+  drainedRating: z.number().int().min(1).max(10).optional(),
 });
 
 // === EXPLICIT API CONTRACT TYPES ===
@@ -73,6 +61,7 @@ export interface StatsResponse {
   currentStreak: number;
   averageBurnoutScore: number;
   averageSleep: number;
+  totalLogs: number;
   riskDistribution: {
     low: number;
     moderate: number;
@@ -85,7 +74,6 @@ export interface Intervention {
   title: string;
   description: string;
   type: "sleep" | "workload" | "mood" | "general";
-  impact?: string; // e.g. "Reduces risk by 15%"
 }
 
 export type InterventionsResponse = Intervention[];
